@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Tag Editor</title>
+    <style>
+        :root {
+            --dark-bg: #121212;
+            --dark-surface: #1e1e1e;
+            --dark-primary: #bb86fc;
+            --dark-secondary: #03dac6;
+            --dark-error: #cf6679;
+            --dark-text: #f5f5f5;
+            --dark-text-secondary: #a0a0a0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: var(--dark-surface);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            color: var(--dark-primary);
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .chat-container {
+            padding: 1rem;
+            margin-bottom: 2rem;
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        .chat-message {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        
+        .bot-message {
+            background-color: rgba(187, 134, 252, 0.1);
+            border-left: 4px solid var(--dark-primary);
+        }
+        
+        .upload-container {
+            text-align: center;
+            padding: 2rem;
+            border: 2px dashed var(--dark-secondary);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-container:hover {
+            border-color: var(--dark-primary);
+            background-color: rgba(187, 134, 252, 0.05);
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background-color: var(--dark-secondary);
+            color: #000;
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-btn:hover {
+            background-color: var(--dark-primary);
+            transform: translateY(-2px);
+        }
+        
+        .form-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--dark-text-secondary);
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 0.8rem;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--dark-text);
+            border-radius: 4px;
+        }
+        
+        input[type="text"]:focus {
+            border-color: var(--dark-primary);
+            outline: none;
+        }
+        
+        .processing-container {
+            display: none;
+            text-align: center;
+            margin: 2rem 0;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .processing-text {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .dots {
+            display: inline-block;
+            position: relative;
+            width: 80px;
+            height: 20px;
+        }
+        
+        .dots div {
+            position: absolute;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--dark-primary);
+            animation-timing-function: cubic-bezier(0, 1, 1, 0);
+        }
+        
+        .dots div:nth-child(1) {
+            left: 8px;
+            animation: dots1 0.6s infinite;
+        }
+        
+        .dots div:nth-child(2) {
+            left: 8px;
+            animation: dots2 0.6s infinite;
+        }
+        
+        .dots div:nth-child(3) {
+            left: 32px;
+            animation: dots2 0.6s infinite;
+        }
+        
+        .dots div:nth-child(4) {
+            left: 56px;
+            animation: dots3 0.6s infinite;
+        }
+        
+        @keyframes dots1 {
+            0% {
+                transform: scale(0);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        
+        @keyframes dots2 {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(24px, 0);
+            }
+        }
+        
+        @keyframes dots3 {
+            0% {
+                transform: scale(1);
+            }
+            100% {
+                transform: scale(0);
+            }
+        }
+        
+        .error-container {
+            display: none;
+            background-color: rgba(207, 102, 121, 0.1);
+            border-left: 4px solid var(--dark-error);
+            color: var(--dark-error);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 4px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .save-btn-container {
+            display: none;
+            text-align: center;
+            margin-top: 2rem;
+            animation: fadeIn 0.5s ease, pulse 2s infinite;
+        }
+        
+        .save-btn {
+            background-color: var(--dark-primary);
+            color: #000;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .save-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .audio-preview {
+            width: 100%;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .audio-preview audio {
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        
+        .file-info {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: var(--dark-text-secondary);
+        }
+        
+        .file-name {
+            font-weight: bold;
+            color: var(--dark-text);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Audio Tag Editor</h1>
+        
+        <div class="chat-container">
+            <div class="chat-message bot-message">
+                <p>අයුබෝවන්! මම ඔබගේ Audio Tag Editor AI සහායකයා වෙමි. ඔබේ ඕඩියෝ ගොනුවේ ටැග වෙනස් කිරීමට මම උදව් කරන්නම්. කරුණාකර ඔබගේ ඕඩියෝ ගොනුව උඩුගත කරන්න.</p>
+                <p>Welcome! I'm your Audio Tag Editor AI assistant. I'll help you modify the tags of your audio file. Please upload your audio file to begin.</p>
+            </div>
+        </div>
+        
+        <div class="upload-container" id="uploadContainer">
+            <input type="file" id="audioFile" class="file-input" accept="audio/*">
+            <p>ඔබගේ ඕඩියෝ ගොනුව උඩුගත කරන්න / Upload your audio file</p>
+            <button class="upload-btn" id="uploadBtn">Browse Files</button>
+        </div>
+        
+        <div class="file-info" id="fileInfo" style="display: none;">
+            <p>Selected file: <span class="file-name" id="fileName"></span></p>
+            <div class="audio-preview" id="audioPreview"></div>
+        </div>
+        
+        <div class="form-container" id="formContainer">
+            <h2>Edit Audio Tags</h2>
+            
+            <div class="form-group">
+                <label for="title">Title:</label>
+                <input type="text" id="title" placeholder="Enter track title">
+            </div>
+            
+            <div class="form-group">
+                <label for="artist">Artist:</label>
+                <input type="text" id="artist" placeholder="Enter artist name">
+            </div>
+            
+            <div class="form-group">
+                <label for="album">Album:</label>
+                <input type="text" id="album" placeholder="Enter album name">
+            </div>
+            
+            <div class="form-group">
+                <label for="year">Year:</label>
+                <input type="text" id="year" placeholder="Enter release year">
+            </div>
+            
+            <div class="form-group">
+                <label for="genre">Genre:</label>
+                <input type="text" id="genre" placeholder="Enter genre">
+            </div>
+            
+            <div class="form-group">
+                <label for="composer">Composer:</label>
+                <input type="text" id="composer" placeholder="Enter composer name">
+            </div>
+            
+            <div class="form-group">
+                <label for="track">Track Number:</label>
+                <input type="text" id="track" placeholder="Enter track number">
+            </div>
+            
+            <div class="form-group">
+                <label for="comment">Comment:</label>
+                <input type="text" id="comment" placeholder="Enter comment">
+            </div>
+            
+            <button class="upload-btn" id="processBtn">Process Audio</button>
+        </div>
+        
+        <div class="processing-container" id="processingContainer">
+            <div class="processing-text">
+                <span id="processingText">ප්‍රොසෙසින් Audio file...</span>
+            </div>
+            <div class="dots"><div></div><div></div><div></div><div></div></div>
+        </div>
+        
+        <div class="error-container" id="errorContainer">
+            <p>මෙි මොහොතේ සේවර් කාර්‍යබහුල බැවින් ඉදිරියට යාම ප්‍රමාධ විය හැක, කරුණාකර මද වේලාවක් රැඳී සිටින්න.</p>
+            <p>The server is currently busy. There might be a delay in processing. Please wait a moment.</p>
+        </div>
+        
+        <div class="save-btn-container" id="saveContainer">
+            <button class="save-btn" id="saveBtn">Save Audio File</button>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadBtn = document.getElementById('uploadBtn');
+            const audioFile = document.getElementById('audioFile');
+            const formContainer = document.getElementById('formContainer');
+            const uploadContainer = document.getElementById('uploadContainer');
+            const processingContainer = document.getElementById('processingContainer');
+            const errorContainer = document.getElementById('errorContainer');
+            const saveContainer = document.getElementById('saveContainer');
+            const processBtn = document.getElementById('processBtn');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const audioPreview = document.getElementById('audioPreview');
+            
+            // Handle upload button click
+            uploadBtn.addEventListener('click', function() {
+                audioFile.click();
+            });
+            
+            // Handle file selection
+            audioFile.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const file = this.files[0];
+                    fileName.textContent = file.name;
+                    fileInfo.style.display = 'block';
+                    
+                    // Create audio preview
+                    const audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = URL.createObjectURL(file);
+                    audioPreview.innerHTML = '';
+                    audioPreview.appendChild(audio);
+                    
+                    // Show form after file selection
+                    uploadContainer.style.display = 'none';
+                    formContainer.style.display = 'block';
+                }
+            });
+            
+            // Handle process button click
+            processBtn.addEventListener('click', function() {
+                formContainer.style.display = 'none';
+                processingContainer.style.display = 'block';
+                
+                // Show error message after 3 seconds
+                setTimeout(function() {
+                    errorContainer.style.display = 'block';
+                }, 3000);
+                
+                // Show save button after 5 seconds
+                setTimeout(function() {
+                    processingContainer.style.display = 'none';
+                    saveContainer.style.display = 'block';
+                }, 5000);
+            });
+            
+            // Handle save button click
+            document.getElementById('saveBtn').addEventListener('click', function() {
+                alert('Your audio file with updated tags has been processed and is ready for download!');
+                
+                // In a real application, this would generate a file with the modified tags
+                // For this demo, we'll just create a download of the original file
+                if (audioFile.files && audioFile.files[0]) {
+                    const downloadLink = document.createElement('a');
+                    downloadLink.href = URL.createObjectURL(audioFile.files[0]);
+                    downloadLink.download = 'modified_' + audioFile.files[0].name;
+                    document.body.appendChild(downloadLink);
+                    downloadLink.click();
+                    document.body.removeChild(downloadLink);
+                }
+                
+                // Reset the application state
+                setTimeout(function() {
+                    location.reload();
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
